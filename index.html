@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Global Threat Intelligence Map</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-globe-americas"></i> Global Threat Intelligence Map</h1>
+            <p class="subtitle">Real-time cybersecurity threat visualization</p>
+        </header>
+
+        <div class="dashboard">
+            <div class="sidebar">
+                <div class="stats-card">
+                    <h3><i class="fas fa-shield-alt"></i> Threat Statistics</h3>
+                    <div class="stat">
+                        <span class="label">Active Threats</span>
+                        <span class="value" id="active-threats">0</span>
+                    </div>
+                    <div class="stat">
+                        <span class="label">Countries Affected</span>
+                        <span class="value" id="countries-affected">0</span>
+                    </div>
+                    <div class="stat">
+                        <span class="label">High Severity</span>
+                        <span class="value" id="high-severity">0</span>
+                    </div>
+                    <div class="stat">
+                        <span class="label">Last Updated</span>
+                        <span class="value" id="last-updated">Just now</span>
+                    </div>
+                </div>
+
+                <div class="controls-card">
+                    <h3><i class="fas fa-sliders-h"></i> Filters</h3>
+                    <div class="filter-group">
+                        <label><input type="checkbox" id="filter-malware" checked> Malware</label>
+                        <label><input type="checkbox" id="filter-phishing" checked> Phishing</label>
+                        <label><input type="checkbox" id="filter-ddos" checked> DDoS</label>
+                        <label><input type="checkbox" id="filter-exploit" checked> Exploit</label>
+                    </div>
+                    <div class="filter-group">
+                        <label>Severity:
+                            <select id="severity-filter">
+                                <option value="all">All</option>
+                                <option value="high">High</option>
+                                <option value="medium">Medium</option>
+                                <option value="low">Low</option>
+                            </select>
+                        </label>
+                    </div>
+                    <button id="refresh-btn"><i class="fas fa-sync-alt"></i> Refresh Data</button>
+                </div>
+
+                <div class="threat-list-card">
+                    <h3><i class="fas fa-exclamation-triangle"></i> Recent Threats</h3>
+                    <div id="threat-list">
+                        <div class="threat-item loading">Loading threat data...</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="main-content">
+                <div class="map-container">
+                    <div id="threat-map"></div>
+                    <div class="map-overlay">
+                        <div class="map-legend">
+                            <h4><i class="fas fa-map"></i> Threat Legend</h4>
+                            <div class="legend-item"><span class="dot high"></span> High Severity</div>
+                            <div class="legend-item"><span class="dot medium"></span> Medium Severity</div>
+                            <div class="legend-item"><span class="dot low"></span> Low Severity</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="charts-row">
+                    <div class="chart-card">
+                        <h3><i class="fas fa-chart-pie"></i> Threat Types</h3>
+                        <canvas id="threat-type-chart"></canvas>
+                    </div>
+                    <div class="chart-card">
+                        <h3><i class="fas fa-chart-line"></i> Threat Timeline</h3>
+                        <canvas id="threat-timeline-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>Cybersecurity Threat Intelligence Map • Data updates every 5 minutes • <span id="data-source">Mock threat data for demonstration</span></p>
+            <p class="github-link">
+                <i class="fab fa-github"></i> 
+                <a href="https://github.com/somil149/threat-intel-map" target="_blank">View on GitHub</a> • 
+                <a href="https://somil149.github.io/threat-intel-map/" target="_blank">Live Demo</a>
+            </p>
+        </footer>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
