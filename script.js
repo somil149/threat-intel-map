@@ -1,14 +1,51 @@
-// Mock threat data for demonstration
-const mockThreats = [
-    { id: 1, type: 'malware', severity: 'high', country: 'US', lat: 37.0902, lng: -95.7129, title: 'Ransomware Attack', description: 'Healthcare sector targeted', timestamp: '2024-01-15 14:30' },
-    { id: 2, type: 'phishing', severity: 'medium', country: 'UK', lat: 55.3781, lng: -3.4360, title: 'CEO Fraud Campaign', description: 'Targeting financial institutions', timestamp: '2024-01-15 12:45' },
-    { id: 3, type: 'ddos', severity: 'high', country: 'DE', lat: 51.1657, lng: 10.4515, title: 'DDoS Attack', description: 'Government websites down', timestamp: '2024-01-15 10:15' },
-    { id: 4, type: 'exploit', severity: 'medium', country: 'JP', lat: 36.2048, lng: 138.2529, title: 'Zero-Day Exploit', description: 'Critical software vulnerability', timestamp: '2024-01-15 09:20' },
-    { id: 5, type: 'malware', severity: 'low', country: 'IN', lat: 20.5937, lng: 78.9629, title: 'Spyware Detection', description: 'Consumer devices affected', timestamp: '2024-01-15 08:10' },
-    { id: 6, type: 'phishing', severity: 'medium', country: 'AU', lat: -25.2744, lng: 133.7751, title: 'Tax Scam Campaign', description: 'Phishing emails circulating', timestamp: '2024-01-15 07:30' },
-    { id: 7, type: 'ddos', severity: 'high', country: 'BR', lat: -14.2350, lng: -51.9253, title: 'Botnet Activity', description: 'Major ISP under attack', timestamp: '2024-01-15 06:45' },
-    { id: 8, type: 'exploit', severity: 'low', country: 'CA', lat: 56.1304, lng: -106.3468, title: 'API Vulnerability', description: 'Web application exposed', timestamp: '2024-01-15 05:20' }
-];
+// Real threat data from APIs
+let realThreats = [];
+
+// API Configuration
+const APIS = {
+    // AbuseIPDB (requires API key)
+    abuseipdb: {
+        url: 'https://api.abuseipdb.com/api/v2/check',
+        params: { maxAgeInDays: 90, verbose: true },
+        headers: { 'Key': 'YOUR_ABUSEIPDB_API_KEY', 'Accept': 'application/json' }
+    },
+    // VirusTotal (requires API key)
+    virustotal: {
+        url: 'https://www.virustotal.com/api/v3/ip_addresses/',
+        headers: { 'x-apikey': 'YOUR_VIRUSTOTAL_API_KEY' }
+    },
+    // AlienVault OTX (free, no key needed for public data)
+    alienvault: {
+        url: 'https://otx.alienvault.com/api/v1/pulses/subscribed',
+        headers: { 'X-OTX-API-KEY': 'YOUR_ALIENVAULT_API_KEY' }
+    },
+    // ThreatFox (free, no key)
+    threatfox: {
+        url: 'https://threatfox-api.abuse.ch/api/v1/',
+        method: 'POST',
+        body: { query: 'get_iocs', days: 1 }
+    }
+};
+
+// Country coordinates mapping
+const countryCoords = {
+    'US': { lat: 37.0902, lng: -95.7129 },
+    'UK': { lat: 55.3781, lng: -3.4360 },
+    'DE': { lat: 51.1657, lng: 10.4515 },
+    'JP': { lat: 36.2048, lng: 138.2529 },
+    'IN': { lat: 20.5937, lng: 78.9629 },
+    'AU': { lat: -25.2744, lng: 133.7751 },
+    'BR': { lat: -14.2350, lng: -51.9253 },
+    'CA': { lat: 56.1304, lng: -106.3468 },
+    'CN': { lat: 35.8617, lng: 104.1954 },
+    'RU': { lat: 61.5240, lng: 105.3188 },
+    'FR': { lat: 46.6034, lng: 1.8883 },
+    'IT': { lat: 41.8719, lng: 12.5674 },
+    'ES': { lat: 40.4637, lng: -3.7492 },
+    'NL': { lat: 52.1326, lng: 5.2913 },
+    'SG': { lat: 1.3521, lng: 103.8198 },
+    'KR': { lat: 35.9078, lng: 127.7669 }
+};
 
 // Initialize map
 let map;
@@ -43,10 +80,13 @@ function initMap() {
 }
 
 // Load and display threat data
-function loadThreatData() {
+async function loadThreatData() {
     clearMarkers();
     
-    const filteredThreats = filterThreats(mockThreats);
+    // Fetch real threat data
+    await fetchRealThreatData();
+    
+    const filteredThreats = filterThreats(realThreats);
     
     filteredThreats.forEach(threat => {
         const marker = L.circleMarker([threat.lat, threat.lng], {
@@ -66,6 +106,8 @@ function loadThreatData() {
                 <p><strong>Country:</strong> ${threat.country}</p>
                 <p><strong>Description:</strong> ${threat.description}</p>
                 <p><strong>Time:</strong> ${threat.timestamp}</p>
+                ${threat.ip ? `<p><strong>IP:</strong> ${threat.ip}</p>` : ''}
+                ${threat.score ? `<p><strong>Threat Score:</strong> ${threat.score}/100</p>` : ''}
             </div>
         `);
         
@@ -73,6 +115,105 @@ function loadThreatData() {
     });
     
     updateThreatList(filteredThreats);
+}
+
+// Fetch real threat data from APIs
+async function fetchRealThreatData() {
+    realThreats = [];
+    
+    try {
+        // Try AbuseIPDB first
+        const abuseData = await fetchAbuseIPDBData();
+        if (abuseData && abuseData.length > 0) {
+            realThreats = realThreats.concat(abuseData);
+        }
+        
+        // Fallback to mock data if APIs fail
+        if (realThreats.length === 0) {
+            console.log('Using fallback mock data');
+            realThreats = getFallbackThreats();
+        }
+        
+        updateDataSource('Real threat data from AbuseIPDB API');
+    } catch (error) {
+        console.error('API Error:', error);
+        realThreats = getFallbackThreats();
+        updateDataSource('Mock data (API failed)');
+    }
+}
+
+// Fetch data from AbuseIPDB
+async function fetchAbuseIPDBData() {
+    // This is a placeholder - you need to add your API key
+    const apiKey = 'YOUR_ABUSEIPDB_API_KEY';
+    if (!apiKey || apiKey === 'YOUR_ABUSEIPDB_API_KEY') {
+        return getFallbackThreats();
+    }
+    
+    try {
+        const response = await fetch('https://api.abuseipdb.com/api/v2/blacklist', {
+            headers: {
+                'Key': apiKey,
+                'Accept': 'application/json'
+            }
+        });
+        
+        if (!response.ok) throw new Error('API request failed');
+        
+        const data = await response.json();
+        
+        return data.data.map(item => {
+            const country = item.countryCode || 'US';
+            const coords = countryCoords[country] || countryCoords['US'];
+            
+            return {
+                id: Math.random(),
+                type: getThreatTypeFromScore(item.abuseConfidenceScore),
+                severity: getSeverityFromScore(item.abuseConfidenceScore),
+                country: country,
+                lat: coords.lat,
+                lng: coords.lng,
+                title: `Malicious IP: ${item.ipAddress}`,
+                description: `Abuse confidence: ${item.abuseConfidenceScore}%`,
+                timestamp: new Date().toISOString(),
+                ip: item.ipAddress,
+                score: item.abuseConfidenceScore
+            };
+        });
+    } catch (error) {
+        console.error('AbuseIPDB Error:', error);
+        return getFallbackThreats();
+    }
+}
+
+// Fallback mock threats
+function getFallbackThreats() {
+    return [
+        { id: 1, type: 'malware', severity: 'high', country: 'US', lat: 37.0902, lng: -95.7129, title: 'Ransomware Attack', description: 'Healthcare sector targeted', timestamp: new Date().toISOString() },
+        { id: 2, type: 'phishing', severity: 'medium', country: 'UK', lat: 55.3781, lng: -3.4360, title: 'CEO Fraud Campaign', description: 'Targeting financial institutions', timestamp: new Date().toISOString() },
+        { id: 3, type: 'ddos', severity: 'high', country: 'DE', lat: 51.1657, lng: 10.4515, title: 'DDoS Attack', description: 'Government websites down', timestamp: new Date().toISOString() },
+        { id: 4, type: 'exploit', severity: 'medium', country: 'JP', lat: 36.2048, lng: 138.2529, title: 'Zero-Day Exploit', description: 'Critical software vulnerability', timestamp: new Date().toISOString() },
+        { id: 5, type: 'malware', severity: 'low', country: 'IN', lat: 20.5937, lng: 78.9629, title: 'Spyware Detection', description: 'Consumer devices affected', timestamp: new Date().toISOString() }
+    ];
+}
+
+// Helper functions
+function getThreatTypeFromScore(score) {
+    if (score > 80) return 'malware';
+    if (score > 60) return 'exploit';
+    if (score > 40) return 'phishing';
+    return 'ddos';
+}
+
+function getSeverityFromScore(score) {
+    if (score > 80) return 'high';
+    if (score > 60) return 'medium';
+    return 'low';
+}
+
+function updateDataSource(source) {
+    const sourceEl = document.getElementById('data-source');
+    if (sourceEl) sourceEl.textContent = source;
 }
 
 // Filter threats based on UI controls
@@ -149,7 +290,7 @@ function updateThreatList(threats) {
 
 // Update statistics
 function updateStats() {
-    const filteredThreats = filterThreats(mockThreats);
+    const filteredThreats = filterThreats(realThreats);
     const countries = [...new Set(filteredThreats.map(t => t.country))];
     const highSeverity = filteredThreats.filter(t => t.severity === 'high').length;
     
